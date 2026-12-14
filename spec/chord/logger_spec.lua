@@ -3,85 +3,80 @@ local deps = require "chord.deps"
 local wezterm = require "wezterm"
 
 describe("chord logger", function()
-  before_each(function()
+  local function use_warp(warp)
     deps._cache = {}
-    package.loaded["warp.api"] = nil
+    package.loaded["warp.api"] = warp
+  end
+
+  before_each(function()
+    use_warp(nil)
     wezterm._logs = {}
   end)
 
-  it("emits formatted messages through wezterm sinks", function()
-    local logger = Logger.new("Test", { threshold = "debug" })
-
-    logger:debug("debug %s", "message")
-    logger:info "info message"
-    logger:warn("warn %s", { value = true })
-    logger:error("error %s", "message")
-
-    assert.equal(4, #wezterm._logs)
-    assert.same({ level = "info", message = "[Test] debug message" }, wezterm._logs[1])
-    assert.same({ level = "info", message = "[Test] info message" }, wezterm._logs[2])
-    assert.equal("warn", wezterm._logs[3].level)
-    assert.truthy(wezterm._logs[3].message:find "^%[Test%] warn table:")
-    assert.same({ level = "error", message = "[Test] error message" }, wezterm._logs[4])
+  after_each(function()
+    use_warp(nil)
   end)
 
-  it("falls back to the raw message when string formatting fails", function()
-    local logger = Logger.new("Test", { threshold = "debug" })
+  describe("on warp.log", function()
+    -- The real sibling warp.log (the shared mock warp has no `log`).
+    -- selene: allow(incorrect_standard_library_use)
+    package.path = "../warp.wz/plugin/?/init.lua;" .. package.path
+    local warp_log = require "warp.log"
 
-    logger:warn("%d", "not-a-number")
+    before_each(function()
+      use_warp { log = warp_log }
+    end)
 
-    assert.same({ level = "warn", message = "[Test] %d" }, wezterm._logs[1])
+    it("is a warp.log logger with chord's own threshold", function()
+      local logger = Logger.new("Test", { threshold = "error" })
+
+      logger:warn "hidden"
+      logger:error("error %s", { value = true })
+
+      -- chord's threshold wins over warp.log's shared WARN default.
+      assert.equal(3, logger.threshold)
+      assert.equal(1, #wezterm._logs)
+      assert.equal("error", wezterm._logs[1].level)
+      assert.truthy(wezterm._logs[1].message:find "^%[Test%] error table:")
+    end)
+
+    it("never changes warp.log's shared config", function()
+      local before = warp_log.config.get().threshold
+      Logger.new("Test", { threshold = "debug" }):debug "shown"
+
+      assert.equal(before, warp_log.config.get().threshold)
+      assert.same({ level = "info", message = "[Test] DEBUG: shown" }, wezterm._logs[1])
+    end)
+
+    it("honors a disabled logger", function()
+      Logger.new("Off", { enabled = false, threshold = 0 }):error "hidden"
+      assert.same({}, wezterm._logs)
+    end)
   end)
 
-  it("honors disabled loggers and numeric thresholds", function()
-    Logger.new("Disabled", { enabled = false, threshold = 0 }):error "hidden"
+  describe("without warp.log", function()
+    it("writes formatted messages to wezterm's log functions", function()
+      local logger = Logger.new("Test", { threshold = "debug" })
 
-    local logger = Logger.new("Numeric", { threshold = 3 })
-    logger:warn "hidden"
-    logger:error "visible"
+      logger:debug("debug %s", "message")
+      logger:warn("warn %s", { value = true })
+      logger:error("%d", "not-a-number")
 
-    assert.equal(1, #wezterm._logs)
-    assert.same({ level = "error", message = "[Numeric] visible" }, wezterm._logs[1])
-  end)
+      assert.same({ level = "info", message = "[Test] debug message" }, wezterm._logs[1])
+      assert.equal("warn", wezterm._logs[2].level)
+      assert.truthy(wezterm._logs[2].message:find "^%[Test%] warn table:")
+      -- A failed format falls back to the raw message.
+      assert.same({ level = "error", message = "[Test] %d" }, wezterm._logs[3])
+    end)
 
-  it("uses warp.log when the optional logger is available", function()
-    local events = {}
-    local setups = {}
-    local external = {}
+    it("honors disabled loggers and numeric thresholds", function()
+      Logger.new("Disabled", { enabled = false, threshold = 0 }):error "hidden"
 
-    function external.setup(opts)
-      setups[#setups + 1] = opts
-    end
+      local logger = Logger.new("Numeric", { threshold = 3 })
+      logger:warn "hidden"
+      logger:error "visible"
 
-    function external.new(tag, enabled)
-      external.made = {
-        -- Formats its arguments like warp.log's Log:log.
-        log = function(_, level, message, ...)
-          events[#events + 1] = {
-            tag = tag,
-            enabled = enabled,
-            level = level,
-            message = message:format(...),
-          }
-        end,
-      }
-      return external.made
-    end
-
-    package.loaded["warp.api"] = { log = external }
-    deps._cache.warp = nil
-
-    local logger = Logger.new("External", { threshold = "debug" })
-    logger:debug("debug %s", "message")
-    logger:warn("warn %s", "message")
-
-    -- warp.log's config is shared by every plugin: chord must never set it.
-    assert.same({}, setups)
-    assert.equal(0, external.made.threshold)
-    assert.same({
-      { tag = "External", enabled = true, level = "debug", message = "debug message" },
-      { tag = "External", enabled = true, level = "warn", message = "warn message" },
-    }, events)
-    assert.same({}, wezterm._logs)
+      assert.same({ { level = "error", message = "[Numeric] visible" } }, wezterm._logs)
+    end)
   end)
 end)
