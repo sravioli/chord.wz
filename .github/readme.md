@@ -59,16 +59,16 @@ Search mode is built into WezTerm too, and gets the same pill and hints.
 
 ### Requirements
 
-Requires **WezTerm [`20240127-113634-bbcac864`](https://wezterm.org/config/lua/keyassignment/InputSelector.html)
-or newer** and Git. Without command/help pickers,
+Chord requires **WezTerm [`20240127-113634-bbcac864`](https://wezterm.org/config/lua/keyassignment/InputSelector.html)
+or newer** and Git. If you do not use the command and help pickers,
 [`20230320-124340-559cb7b0`](https://wezterm.org/config/lua/wezterm.plugin/require.html)
-or newer is sufficient. No nightly build or special font is required.
+or newer is sufficient. You do not need a nightly build or a special font.
 
-Automatically loads [warp.wz](https://github.com/sravioli/warp.wz), plus
+Chord automatically loads [warp.wz](https://github.com/sravioli/warp.wz), plus
 [memo.wz](https://github.com/sravioli/memo.wz) for pagination.
-[log.wz](https://github.com/sravioli/log.wz) is optional, with native logging
-as the fallback. `hint_layout` requires [ribbon.wz](https://github.com/sravioli/ribbon.wz).
-Command-label formatting falls back to `wezterm.format` without it.
+Chord logs through warp's logger, and uses WezTerm's own logging when that
+logger is not available. `hint_layout` requires warp's ribbon module. Without
+it, command-label formatting uses `wezterm.format` instead.
 Local API modules take precedence over remote plugins.
 
 ### Install and run
@@ -96,7 +96,7 @@ the mapping before its final return.
 
 ### Define a persistent mode
 
-After the imports and leader configuration:
+Add this after the imports and the leader configuration:
 
 ```lua
 local resize = chord.mode("resize", {
@@ -114,7 +114,7 @@ chord.maps(config, { resize:activate("<leader>r", "resize") })
 Press leader, then `r`. `h`/`l` resize until Esc. Register all mode definitions
 in one `tables` call: later calls replace Chord's metadata registry, even though
 unrelated native config tables can remain.
-Definitions may be `function(theme)` returning `{ meta, keys }`. Use theme
+Definitions may be `function(theme)` that returns `{ meta, keys }`. Use theme
 colors in metadata, not in startup actions that need actual color values.
 
 ### Discover commands and apply user overrides
@@ -133,8 +133,9 @@ chord.overlay.apply(config)
 ```
 
 Leader then Space opens commands. Leader then `?` opens grouped help.
-Type to search, Enter to execute, Esc to cancel. The selected action executes
-directly. Selecting a key-table command does not first activate that table.
+Type to search, press Enter to execute, and press Esc to cancel.
+The selected action executes directly. Selecting a key-table command does not
+first activate that table.
 Registration adds command metadata, not a physical key binding.
 
 Chord applies `disable`, `override`, and `add` in that order. Replacement values
@@ -158,16 +159,16 @@ spaces. You supply the status bar. Chord does not enable or install one.
 For temporary pickers, call `chord.temporary.begin(window, pane, def)` with
 `def = { name, keys, meta }`, where keys are the actual described bindings and
 meta is a table or `function(theme)`. Keep its returned `release` function.
-The picker remains responsible for registering, activating, and popping its
-native table. Release before accepting, canceling, dispatching, handling an
-error, or reopening.
+The picker must still register, activate, and pop its own native table.
+Release before accepting, canceling, dispatching, handling an error, or
+reopening.
 
 The host renderer must prefer `temporary.get(window, theme)` over ordinary
-mode metadata and refresh on `chord-temporary-changed` and
-`chord-hint-page-changed`, both emitted with window and pane. Chord returns
-a temporary session only while its table is active. Releasing twice is safe,
-and an old release cannot clear a newer session. Hints require both the host
-adapter and a visible bar.
+mode metadata. It must refresh on `chord-temporary-changed` and
+`chord-hint-page-changed`. Chord emits both events with the window and the
+pane. Chord returns a temporary session only while its table is active.
+Releasing twice is safe, and an old release cannot clear a newer session.
+Hints require both the host adapter and a visible bar.
 
 ## Configuration
 
@@ -193,7 +194,7 @@ These values override the defaults. Set the physical leader separately through
 #### Plugin and picker settings
 
 Aliases and modifiers are extensible maps. Custom keys merge with these
-defaults. Complete option types live in [config.lua](../plugin/chord/config.lua).
+defaults. Complete option types are in [config.lua](../plugin/chord/config.lua).
 
 | Option                                   | Type                                | Default                              | Description                                                                                                     |
 | ---------------------------------------- | ----------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
@@ -287,7 +288,8 @@ defaults. Complete option types live in [config.lua](../plugin/chord/config.lua)
 Sources are `registered`, `keys`, `key_table`, `default`. Aliases are
 `global→keys`, `tables/key_tables→key_table`, `defaults→default`.
 Per-call command/overlay options omit the leading `command.`/`overlay.`.
-Help collection inherits the command inclusion/dedupe defaults unless overridden.
+Help collection inherits the command inclusion/dedupe defaults unless you
+override them.
 
 #### Per-call rendering, activation, and diagnostics
 
@@ -311,18 +313,18 @@ It generally logs and skips invalid mappings. `validate`/`normalize` return
 explicit diagnostics.
 
 Compact entries are `{ lhs, action, description? }`. Named entries use
-`{ lhs, action, desc? }`, and native `{ key, mods?, action, desc? }` tables
-are shallow-copied. `<leader>` is a modifier prefix, not an arbitrary
-multi-key sequence grammar: `<leader>` alone and sequences such as `<C-w>v`
-are rejected. Use `C`, `S`, `A`/`M`, and `W` inside brackets. Overrides,
-hints, and conflicts compare modifiers in any order and spelling, so
+`{ lhs, action, desc? }`. Chord shallow-copies native
+`{ key, mods?, action, desc? }` tables. `<leader>` is a modifier prefix, not an
+arbitrary multi-key sequence grammar: Chord rejects `<leader>` alone and
+sequences such as `<C-w>v`. Use `C`, `S`, `A`/`M`, and `W` inside brackets.
+Overrides, hints, and conflicts compare modifiers in any order and spelling, so
 `SHIFT|CTRL` matches `<C-S-x>`, `CMD` matches `<W-x>`, and `NONE` means none.
 
 Chord collects explicit registrations, global keys, tables sorted by name,
 then native defaults. Deduplication keeps the first source that binds a key,
 and within one source the last entry, the one WezTerm runs. `apply` appends
 a trigger each time. Do not repeatedly apply it to the same builder.
-Picker actions retain the config table and collect when opened.
+Picker actions retain the config table and collect when the picker opens.
 
 Settings, mode definitions, commands, and temporary sessions are Lua-local.
 Memo-backed page positions survive config reloads within the running process.
@@ -347,7 +349,7 @@ assignments. Underscore-prefixed helpers are internal.
 
 ### Mappings, modes, and hints
 
-Override shape: `{ enabled = { keys?, key_tables? }, keys = spec,
+The override shape is `{ enabled = { keys?, key_tables? }, keys = spec,
 key_tables = { [name] = spec } }`, with
 `spec = { enabled?, disable?, override?, add? }`. A false top-level gate
 clears that collection. A false table-level gate removes that table.
@@ -429,7 +431,7 @@ local chord = wezterm.plugin.require "https://github.com/sravioli/chord.wz"
 
 The [published definitions](https://github.com/DrKJeff16/wezterm-types/blob/main/lua/wezterm/types/plugins/chord.lua)
 omit temporary sessions, overlays, palette generation, and newer filtering/style
-options. Consult [core.lua](../plugin/chord/core.lua),
+options. Read [core.lua](../plugin/chord/core.lua),
 [config.lua](../plugin/chord/config.lua), and
 [command.lua](../plugin/chord/command.lua) for this revision.
 
