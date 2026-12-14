@@ -490,6 +490,8 @@ local function apply_entries(entries, spec, native)
     local normalized = normalize_entry_ref(lhs)
     if normalized then
       disabled[normalized] = true
+    else
+      log:warn("override: cannot disable %s: not a valid keymap", tostring(lhs))
     end
   end
 
@@ -515,7 +517,11 @@ local function apply_entries(entries, spec, native)
   for lhs, value in pairs(spec and spec.override or {}) do
     local normalized = normalize_entry_ref(lhs)
     local rhs, desc = parse_spec(value)
-    if normalized and rhs ~= nil then
+    if not normalized then
+      log:warn("override: cannot override %s: not a valid keymap", tostring(lhs))
+    elseif rhs == nil then
+      log:warn("override: %s needs { action, description? }, got %s", lhs, type(value))
+    else
       local idx = by_lhs[normalized]
       local current = idx and out[idx]
       if current and is_native_entry(current) then
@@ -524,11 +530,8 @@ local function apply_entries(entries, spec, native)
           current.desc = desc
         end
       elseif current then
-        current[1] = lhs
-        current[2] = rhs
-        if desc ~= nil then
-          current[3] = desc
-        end
+        -- Replace it: `M.key` reads named fields (`lhs`, `rhs`, `desc`) first.
+        out[idx] = { lhs, rhs, desc == nil and (current.desc or current[3]) or desc }
       else
         local entry
         if native then
