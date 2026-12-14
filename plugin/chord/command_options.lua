@@ -25,12 +25,6 @@ local function logger()
   return Logger.new("Chord", config.get().log)
 end
 
----@param value any
----@return any
-function M.clone(value)
-  return tbl.deepcopy(value)
-end
-
 M.merge = config.merge
 
 ---@param value any

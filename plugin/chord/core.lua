@@ -1351,11 +1351,6 @@ local function load_command()
   return command_api
 end
 
----@return table
-function M.__command_api()
-  return load_command()
-end
-
 ---@type Chord.CommandApi
 M.command = lazy_proxy(load_command)
 
