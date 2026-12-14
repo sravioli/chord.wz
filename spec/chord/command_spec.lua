@@ -351,6 +351,7 @@ describe("chord command picker", function()
   end)
 
   it("falls back from ribbon picker labels to wezterm.format", function()
+    chord.setup { log = { enabled = true, threshold = "warn" } }
     local warp = require("chord.deps").warp()
     local original_ribbon = warp.ribbon
     warp.ribbon = nil
@@ -375,6 +376,8 @@ describe("chord command picker", function()
     local selector = calls[1].action
     assert.equal("[keys] a  alpha", selector.args.choices[1].label)
     assert.equal(1, #wezterm._format_calls)
+    -- A warp without ribbon gives no error value: name the cause, not "nil".
+    assert.is_true(has_log "falling back to wezterm.format: warp.ribbon missing")
   end)
 
   it("warns and uses decorated text for unknown style formatters", function()

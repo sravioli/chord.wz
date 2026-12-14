@@ -164,7 +164,7 @@ local function format_with_ribbon(badge, label, color)
       warned_ribbon = true
       logger():warn(
         "command: ribbon formatter unavailable, falling back to wezterm.format: %s",
-        err
+        err or "warp.ribbon missing"
       )
     end
     return format_with_wezterm(badge, label, color)
