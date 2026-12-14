@@ -2,6 +2,23 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [1.3.2](https://github.com/sravioli/chord.wz/compare/74d7291cfae0ace71c44e3815c386f5d6386e5a7..1.3.2) - 2026-12-14
+#### Bug Fixes
+- (**command**) list the entry WezTerm runs and keep picker ids unique - ([8e15ba0](https://github.com/sravioli/chord.wz/commit/8e15ba05371da5b36b7be83ab9a0bdb4267e64b6)) - sravioli
+- (**hints**) cut an item wider than the bar instead of showing a blank page - ([86efc5e](https://github.com/sravioli/chord.wz/commit/86efc5ea05153d4b95e519c8b5e4c8896935566c)) - sravioli
+- (**overrides**) replace named-field entries and warn on unusable input - ([59c1f45](https://github.com/sravioli/chord.wz/commit/59c1f45c192ef44815c3d0f850646c8c51102097)) - sravioli
+- (**picker**) name the cause when warp.ribbon is missing - ([1adb267](https://github.com/sravioli/chord.wz/commit/1adb2678ed2d012328a80991a36b49422dab3bbb)) - sravioli
+- reject a bare <leader> and keys outside <...> in validate - ([b49dc91](https://github.com/sravioli/chord.wz/commit/b49dc9110d57ffedeadaeb060536894d1f9900fa)) - sravioli
+- compare modifiers in any order and spelling - ([d5eb01d](https://github.com/sravioli/chord.wz/commit/d5eb01ddb9ac7b46a027d987f9bab5888a7a4146)) - sravioli
+#### Continuous Integration
+- pin release actions to commit SHAs - ([03ed6c5](https://github.com/sravioli/chord.wz/commit/03ed6c5a604c74cb71dae27bbe579339788caeb8)) - sravioli
+- install selene from its release binary - ([74d7291](https://github.com/sravioli/chord.wz/commit/74d7291cfae0ace71c44e3815c386f5d6386e5a7)) - sravioli
+#### Refactoring
+- (**logger**) build on warp.log - ([380d4e0](https://github.com/sravioli/chord.wz/commit/380d4e0dca25f83a1f0223c351b3c5cd8e687a3b)) - sravioli
+- remove unused __command_api and command_options.clone - ([c83231c](https://github.com/sravioli/chord.wz/commit/c83231cdec82b55d83a1c9f58bd19fb31fef3b66)) - sravioli
+
+- - -
+
 ## [1.3.1](https://github.com/sravioli/chord.wz/compare/893a38ed64fc6a3f0e272e9f6e5e27fffec62578..1.3.1) - 2026-11-22
 #### Bug Fixes
 - (**core**) bind the minus key and prune hint pages of closed panes - ([65f9e7c](https://github.com/sravioli/chord.wz/commit/65f9e7c5750a251641de398305caf7aeb5dd0c7c)) - sravioli
