@@ -795,6 +795,16 @@ local function width(value)
   return #value
 end
 
+---@param value string
+---@param max_width integer
+---@return string
+local function truncate(value, max_width)
+  if type(wezterm.truncate_right) == "function" then
+    return wezterm.truncate_right(value, max_width)
+  end
+  return ssub(value, 1, max_width)
+end
+
 ---@param entries table[]
 ---@return {lhs:string, desc:string}[]
 local function collect_raw(entries)
@@ -864,12 +874,19 @@ local function pack_pages(raw, budget, separator)
   end
 
   local pages, page, used = {}, {}, 0
-  for _, item in ipairs(raw) do
-    local item_w = width(item.lhs .. " " .. item.desc)
-    if #page > 0 and used + sep_w + item_w > budget then
+  for _, entry in ipairs(raw) do
+    local item, item_w = entry, width(entry.lhs .. " " .. entry.desc)
+    if item_w > budget then
+      -- Wider than the whole bar: cut the description to fit, or drop the
+      -- item when not even its key fits. A page it can't fill is never made.
+      local room = budget - width(entry.lhs) - 1
+      item = room > 0 and { lhs = entry.lhs, desc = truncate(entry.desc, room) } or nil
+      item_w = item and width(item.lhs .. " " .. item.desc) or 0
+    end
+    if item and #page > 0 and used + sep_w + item_w > budget then
       pages[#pages + 1] = page
       page, used = { item }, item_w
-    else
+    elseif item then
       if #page > 0 then
         used = used + sep_w
       end
@@ -1049,24 +1066,12 @@ function M.hint(config_table, name, width_cols, window)
     return string.rep(" ", width_cols)
   end
 
+  -- pack_pages already fitted every item of the page into the budget.
   local sep = config.get().hints.separator or " / "
-  local sep_w = width(sep)
   local budget = width_cols - ind_w
   local parts = {}
-  local used = 0
-
-  for _, item in ipairs(items) do
-    local item_text = item.lhs .. " " .. item.desc
-    local item_w = width(item_text)
-    local need = item_w + (#parts > 0 and sep_w or 0)
-    if used + need > budget then
-      break
-    end
-    if #parts > 0 then
-      used = used + sep_w
-    end
-    parts[#parts + 1] = item_text
-    used = used + item_w
+  for i, item in ipairs(items) do
+    parts[i] = item.lhs .. " " .. item.desc
   end
 
   local body = tconcat(parts, sep)
@@ -1100,24 +1105,13 @@ function M.hint_layout(config_table, name, width_cols, window, opts)
     return layout
   end
 
+  -- pack_pages already fitted every item of the page into the budget.
   local sep = config.get().hints.separator or " / "
   local sep_w = width(sep)
   local budget = width_cols - ind_w
   local used = 0
-  local selected = {}
-
   for i, item in ipairs(items) do
-    local item_w = width(item.lhs) + 1 + width(item.desc)
-    local need = item_w + (i > 1 and sep_w or 0)
-    if used + need > budget then
-      break
-    end
-
-    selected[#selected + 1] = item
-    if i > 1 then
-      used = used + sep_w
-    end
-    used = used + item_w
+    used = used + (i > 1 and sep_w or 0) + width(item.lhs .. " " .. item.desc)
   end
 
   if used < budget then
@@ -1134,7 +1128,7 @@ function M.hint_layout(config_table, name, width_cols, window, opts)
     end
   end
 
-  for i, item in ipairs(selected) do
+  for i, item in ipairs(items) do
     if i > 1 then
       layout:append(bg, dim_fg, sep, "Normal")
     end

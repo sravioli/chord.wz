@@ -254,6 +254,19 @@ describe("chord edge behavior", function()
     assert.truthy(rendered:find "%[3/3%]")
   end)
 
+  it("cuts a hint wider than the bar instead of showing a blank page", function()
+    local win = window()
+    local config = {}
+    chord.maps(config, {
+      { "a", "alpha", "a description far wider than the bar" },
+      { "b", "bravo", "bravo" },
+    })
+
+    local rendered = chord.hint(config, nil, 20, win)
+
+    assert.equal("a a descriptio [1/2]", rendered)
+  end)
+
   it("renders non-bracketed hint layout entries with separators", function()
     local config = {}
     chord.maps(config, {
