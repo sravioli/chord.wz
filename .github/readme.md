@@ -254,7 +254,7 @@ defaults. Complete option types live in [config.lua](../plugin/chord/config.lua)
 | `command.include_key_tables`             | `boolean`                           | `true`                               | Include described modal keys.                                                                                   |
 | `command.include_defaults`               | `boolean`                           | `false`                              | Include `wezterm.gui.default_keys()` when available.                                                            |
 | `command.include_undocumented`           | `boolean`                           | `false`                              | Derive labels for undescribed non-default bindings.                                                             |
-| `command.dedupe`                         | `boolean`                           | `true`                               | Keep the first matching binding/command identity.                                                               |
+| `command.dedupe`                         | `boolean`                           | `true`                               | List one command per binding: the first source wins, then the last entry in it.                                 |
 | `command.sources`                        | `string[]\|table<string, boolean>?` | `nil`                                | Explicit source allowlist. Overrides the four include-source flags. Empty means no sources.                     |
 | `command.tables`                         | `string[]\|table<string, boolean>?` | `nil`                                | Allow only these key tables. Does not filter globals.                                                           |
 | `command.exclude_tables`                 | `string[]\|table<string, boolean>?` | `nil`                                | Exclude named tables. Exclusion wins over inclusion.                                                            |
@@ -313,10 +313,14 @@ explicit diagnostics.
 Compact entries are `{ lhs, action, description? }`. Named entries use
 `{ lhs, action, desc? }`, and native `{ key, mods?, action, desc? }` tables
 are shallow-copied. `<leader>` is a modifier prefix, not an arbitrary
-multi-key sequence grammar. Use `C`, `S`, `A`/`M`, and `W` inside brackets.
+multi-key sequence grammar: `<leader>` alone and sequences such as `<C-w>v`
+are rejected. Use `C`, `S`, `A`/`M`, and `W` inside brackets. Overrides,
+hints, and conflicts compare modifiers in any order and spelling, so
+`SHIFT|CTRL` matches `<C-S-x>`, `CMD` matches `<W-x>`, and `NONE` means none.
 
 Chord collects explicit registrations, global keys, tables sorted by name,
-then native defaults. Deduplication keeps the first identity. `apply` appends
+then native defaults. Deduplication keeps the first source that binds a key,
+and within one source the last entry, the one WezTerm runs. `apply` appends
 a trigger each time. Do not repeatedly apply it to the same builder.
 Picker actions retain the config table and collect when opened.
 

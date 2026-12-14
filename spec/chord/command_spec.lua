@@ -454,6 +454,37 @@ describe("chord command picker", function()
     }, labels)
   end)
 
+  it("lists the entry WezTerm runs when one list binds a key twice", function()
+    local config = {}
+    chord.maps(config, { { "<leader>a", "OLD", "old" } })
+    chord.apply_overrides(config, { keys = { add = { { "<leader>a", "NEW", "new" } } } })
+
+    local commands = chord.command.collect(config)
+
+    assert.equal(1, #commands)
+    assert.equal("new", commands[1].label)
+    assert.equal("NEW", commands[1].action)
+  end)
+
+  it("gives every listed command its own id when dedupe is off", function()
+    local config = {}
+    chord.maps(config, {
+      { "<leader>a", "first", "first" },
+      { "<leader>a", "second", "second" },
+    })
+
+    local action = chord.command.action(config, { dedupe = false })
+    local win, pane, calls = new_window()
+    action.callback(win, pane)
+
+    local selector = calls[1].action
+    local first, second = selector.args.choices[1], selector.args.choices[2]
+    assert.are_not.equal(first.id, second.id)
+
+    selector.args.action.callback(win, pane, first.id)
+    assert.equal("first", calls[2].action)
+  end)
+
   it("generates command palette entries", function()
     local config = {}
     chord.maps(config, {

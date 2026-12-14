@@ -160,7 +160,7 @@ local function registered_command(core, spec)
 end
 
 ---@param commands Chord.Command[]
----@param seen table<string, boolean>
+---@param seen table<string, integer|boolean> Index in `commands` per dedupe key; `id:` keys mark used ids.
 ---@param opts Chord.CommandOptions
 ---@param cmd Chord.Command|nil
 local function add_command(commands, seen, opts, cmd)
@@ -169,17 +169,29 @@ local function add_command(commands, seen, opts, cmd)
   end
 
   local dedupe_key = cmd.binding_id or cmd.id
-  if opts.dedupe and seen[dedupe_key] then
+  local idx = seen[dedupe_key]
+  if opts.dedupe and idx then
+    -- WezTerm runs the last entry bound to a key in one list, so list that one.
+    -- Across sources the first wins: registered, then keys, then defaults.
+    local first = commands[idx]
+    if first.source == cmd.source and cmd.source ~= "registered" then
+      commands[idx] = cmd
+    end
     return
   end
 
-  seen[dedupe_key] = true
+  -- Picker choices are found by id, so two listed commands never share one.
+  if seen["id:" .. cmd.id] then
+    cmd.id = cmd.id .. "#" .. (#commands + 1)
+  end
+  seen["id:" .. cmd.id] = true
+  seen[dedupe_key] = #commands + 1
   commands[#commands + 1] = cmd
 end
 
 ---@param core Chord
 ---@param commands Chord.Command[]
----@param seen table<string, boolean>
+---@param seen table<string, integer|boolean>
 ---@param source string
 ---@param entries table[]
 ---@param opts Chord.CommandOptions
