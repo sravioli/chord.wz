@@ -42,3 +42,6 @@ luacov.stats.out
 *.i*86
 *.x86_64
 *.hex
+
+# Python bytecode
+__pycache__/
