@@ -25,6 +25,16 @@ describe("chord diagnostics", function()
     assert.equal("cancel", conflicts[1].entries[2].desc)
   end)
 
+  it("reports duplicates spelled with modifier aliases", function()
+    local config = { keys = { { key = "x", mods = "CMD", action = "a" } } }
+    chord.maps(config, { { "<W-x>", "b", "b" } })
+
+    local conflicts = chord.conflicts(config)
+
+    assert.equal(1, #conflicts)
+    assert.equal("SUPER", conflicts[1].mods)
+  end)
+
   it("reports duplicate key table entries by table scope", function()
     local config = {}
     chord.tables(config, {

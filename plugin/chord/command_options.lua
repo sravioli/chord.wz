@@ -43,6 +43,27 @@ function M.shallow_copy(value)
   return tbl.copy(value)
 end
 
+-- WezTerm's other names for the same modifier.
+local mod_aliases = { CMD = "SUPER", WIN = "SUPER", OPT = "ALT", META = "ALT" }
+
+---Modifiers in one form: aliases resolved, `NONE` and repeats dropped, sorted.
+---So `"SHIFT|CTRL"`, `"CTRL|SHIFT"` and `"ctrl | shift"` all match.
+---@param mods string|nil WezTerm `mods`, e.g. `"CMD|SHIFT"`.
+---@return string[]
+function M.canonical_mods(mods)
+  local parts, seen = {}, {}
+  for raw in tostring(mods or ""):gmatch "[^|%s]+" do
+    local mod = raw:upper()
+    mod = mod_aliases[mod] or mod
+    if mod ~= "NONE" and not seen[mod] then
+      seen[mod] = true
+      parts[#parts + 1] = mod
+    end
+  end
+  table.sort(parts)
+  return parts
+end
+
 ---@param opts? table
 ---@return Chord.CommandOptions
 function M.command(opts)

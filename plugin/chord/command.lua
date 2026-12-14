@@ -41,19 +41,6 @@ local function logger()
   return Logger.new("Chord", config.get().log)
 end
 
----@param mods string|nil
----@return string
-local function normalize_mods(mods)
-  local parts = {}
-  for mod in tostring(mods or ""):gmatch "[^|]+" do
-    if mod ~= "" then
-      parts[#parts + 1] = mod
-    end
-  end
-  table.sort(parts)
-  return tconcat(parts, "|")
-end
-
 ---@param action any
 ---@return string
 local function action_label(action)
@@ -83,7 +70,7 @@ end
 ---@return string
 local function binding_id(source, entry, table_name)
   local key = tostring(entry.key or "")
-  local mods = normalize_mods(entry.mods)
+  local mods = tconcat(command_options.canonical_mods(entry.mods), "|")
 
   if source == "key_table" then
     return "table:" .. tostring(table_name or "") .. "|" .. mods .. "|" .. key

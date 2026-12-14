@@ -163,6 +163,7 @@ function M.config()
 end
 
 local shallow_copy = require("chord.command_options").shallow_copy
+local canonical_mods = require("chord.command_options").canonical_mods
 
 ---@param value any
 ---@return boolean
@@ -720,13 +721,15 @@ local function get_rev_aliases()
   return M._rev_aliases
 end
 
+local rev_mods = { CTRL = "C", SHIFT = "S", ALT = "A", SUPER = "W" }
+
+---Canonical order, so the same binding always gives the same lhs.
 ---@param mods_str string
 ---@return boolean
 ---@return string[]
 local function parse_mods(mods_str)
-  local rev_mods = { CTRL = "C", SHIFT = "S", ALT = "A", SUPER = "W" }
   local has_leader, parts = false, {}
-  for mod in tostring(mods_str or ""):gmatch "[^|]+" do
+  for _, mod in ipairs(canonical_mods(mods_str)) do
     if mod == "LEADER" then
       has_leader = true
     else
@@ -1182,14 +1185,7 @@ end
 ---@param mods string|nil
 ---@return string
 local function sorted_mods(mods)
-  local parts = {}
-  for mod in tostring(mods or ""):gmatch "[^|]+" do
-    if mod ~= "" then
-      parts[#parts + 1] = mod
-    end
-  end
-  table.sort(parts)
-  return tconcat(parts, "|")
+  return tconcat(canonical_mods(mods), "|")
 end
 
 ---@param conflicts table<string, table>
