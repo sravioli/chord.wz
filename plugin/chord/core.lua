@@ -202,9 +202,16 @@ function M.validate(lhs)
   local test_lhs = lhs
   if smatch(test_lhs, "^<[Ll][Ee][Aa][Dd][Ee][Rr]>") then
     test_lhs = sgsub(test_lhs, "^<[Ll][Ee][Aa][Dd][Ee][Rr]>", "")
+    if test_lhs == "" then
+      return false, "<leader> needs a key after it"
+    end
   end
   if not test_lhs:match "%b<>" then
     return true
+  end
+  -- One mapping is one key: `<C-w>v` is a sequence, which WezTerm cannot bind.
+  if sgsub(test_lhs, "%b<>", "") ~= "" then
+    return false, "keymap is one key: nothing may follow or precede <...>"
   end
 
   local normalized = sgsub(test_lhs, "(%b<>)", function(s)

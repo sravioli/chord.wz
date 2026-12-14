@@ -35,6 +35,16 @@ describe("chord normalization", function()
     assert.equal("keymap cannot end with modifier!", err)
   end)
 
+  it("rejects a bare leader and key sequences, which WezTerm cannot bind", function()
+    assert.same({ false, "<leader> needs a key after it" }, { chord.validate "<leader>" })
+    assert.same(
+      { nil, "keymap is one key: nothing may follow or precede <...>" },
+      { chord.normalize "<C-w>v" }
+    )
+    assert.is_false((chord.validate "x<C-a>"))
+    assert.is_true((chord.validate "<leader><C-a>"))
+  end)
+
   it("reconstructs vim-style labels from wezterm entries", function()
     assert.equal(
       "<C-S-v>",
