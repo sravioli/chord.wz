@@ -39,7 +39,7 @@ jobs:
           echo "args=$BASE..$HEAD" >> "$GITHUB_OUTPUT"
 
       - name: Check commits
-        uses: cocogitto/cocogitto-action@v4
+        uses: cocogitto/cocogitto-action@v4.2.0
         with:
           command: check
           args: ${{ steps.range.outputs.args }}
